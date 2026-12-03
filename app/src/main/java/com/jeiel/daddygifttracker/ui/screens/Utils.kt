@@ -76,7 +76,7 @@ object FormatUtils {
     }
 
     fun getTodayString(): String {
-        val sdf = java.text.SimpleDateFormat("yyyy-MM-DD", java.util.Locale.getDefault())
+        val sdf = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
         return sdf.format(java.util.Date())
     }
 }

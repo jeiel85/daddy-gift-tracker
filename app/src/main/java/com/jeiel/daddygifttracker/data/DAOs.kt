@@ -14,6 +14,9 @@ interface PersonDao {
     @Query("SELECT * FROM persons WHERE id = :id LIMIT 1")
     suspend fun getPersonByIdOneShot(id: Int): Person?
 
+    @Query("SELECT * FROM persons ORDER BY name ASC")
+    suspend fun getAllPersonsOnce(): List<Person>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertPerson(person: Person): Long
 
@@ -31,6 +34,9 @@ interface EventRecordDao {
 
     @Query("SELECT * FROM event_records WHERE personId = :personId ORDER BY date DESC, id DESC")
     fun getEventRecordsForPerson(personId: Int): Flow<List<EventRecord>>
+
+    @Query("SELECT * FROM event_records ORDER BY date DESC, id DESC")
+    suspend fun getAllEventRecordsOnce(): List<EventRecord>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertEventRecord(record: EventRecord): Long
@@ -52,6 +58,12 @@ interface RelationshipReminderDao {
 
     @Query("SELECT * FROM relationship_reminders WHERE personId = :personId ORDER BY reminderDate ASC")
     fun getRemindersForPerson(personId: Int): Flow<List<RelationshipReminder>>
+
+    @Query("SELECT * FROM relationship_reminders ORDER BY reminderDate ASC")
+    suspend fun getAllRemindersOnce(): List<RelationshipReminder>
+
+    @Query("SELECT * FROM relationship_reminders WHERE personId = :personId")
+    suspend fun getRemindersForPersonOnce(personId: Int): List<RelationshipReminder>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertReminder(reminder: RelationshipReminder): Long

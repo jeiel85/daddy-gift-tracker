@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jeiel.daddygifttracker.domain.DateInput
 import com.jeiel.daddygifttracker.data.Person
 import com.jeiel.daddygifttracker.viewmodel.GyeongjosaViewModel
 import com.jeiel.daddygifttracker.ui.theme.*
@@ -358,8 +359,7 @@ fun PersonRegisterScreen(
                         return@Button
                     }
                     if (birthday.isNotBlank()) {
-                        val parts = birthday.split("-")
-                        if (parts.size != 3 || parts[0].length != 4 || parts[1].length != 2 || parts[2].length != 2) {
+                        if (!DateInput.isValid(birthday)) {
                             Toast.makeText(context, "생일 날짜 형식이 올바르지 않습니다. (예: 1980-06-15)", Toast.LENGTH_LONG).show()
                             return@Button
                         }
