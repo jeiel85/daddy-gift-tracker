@@ -168,9 +168,7 @@ class GyeongjosaViewModel(application: Application) : AndroidViewModel(applicati
                 val clipboard = getApplication<Application>().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 clipboard.setPrimaryClip(ClipData.newPlainText("gyeongjosa_csv_backup", csvContent))
 
-                onResult(true, "클립보드 복사 및 내부 문서 폴더 저장 완료!
-파일: $fileName
-경로: $path")
+                onResult(true, "클립보드 복사 및 내부 문서 폴더 저장 완료!\n파일: $fileName\n경로: $path")
             } catch (e: Exception) {
                 Log.e("GyeongjosaViewModel", "Failed to export CSV", e)
                 onResult(false, "오류가 발생했습니다: ${e.localizedMessage}")
