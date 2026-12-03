@@ -98,6 +98,15 @@ object NotificationHelper {
         Log.d("NotificationHelper", "Scheduled reminder $requestCode at $triggerAtMillis")
     }
 
+    /** 이 요청 코드로 예약된 알람(PendingIntent)이 남아 있는지. 재부팅·강제 종료 후에는 false. */
+    fun isScheduled(context: Context, requestCode: Int): Boolean =
+        PendingIntent.getBroadcast(
+            context,
+            requestCode,
+            Intent(context, AlarmReceiver::class.java),
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+        ) != null
+
     fun cancelReminder(context: Context, reminderId: Int) {
         try {
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
@@ -109,6 +118,7 @@ object NotificationHelper {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             alarmManager.cancel(pendingIntent)
+            pendingIntent.cancel() // isScheduled()가 취소된 알람을 예약됨으로 보지 않도록 PendingIntent도 해제
             Log.d("NotificationHelper", "Cancelled reminder with ID: $reminderId")
         } catch (e: Exception) {
             Log.e("NotificationHelper", "Error canceling alarm", e)

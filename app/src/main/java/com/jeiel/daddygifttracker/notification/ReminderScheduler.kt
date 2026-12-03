@@ -60,7 +60,13 @@ object ReminderScheduler {
     suspend fun restoreAll(context: Context, repository: GyeongjosaRepository) {
         val persons = repository.getAllPersonsOnce()
         val byId = persons.associateBy { it.id }
-        persons.forEach { scheduleBirthday(context, it) }
+        persons.forEach { person ->
+            // 이미 예약된 생일 알람은 그대로 둔다. 생일 당일 09:00 이후 앱을 열었는데 비정확 알람이 아직
+            // 배달 전이면, 다시 예약하는 순간 내년으로 밀려 올해 알림이 사라진다.
+            if (!NotificationHelper.isScheduled(context, person.id + BIRTHDAY_OFFSET)) {
+                scheduleBirthday(context, person)
+            }
+        }
         repository.getAllRemindersOnce().forEach { scheduleReminder(context, it, byId[it.personId]) }
     }
 }
