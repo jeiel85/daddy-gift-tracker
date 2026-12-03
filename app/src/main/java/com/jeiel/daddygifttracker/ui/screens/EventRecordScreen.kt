@@ -21,6 +21,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jeiel.daddygifttracker.domain.AmountInput
+import com.jeiel.daddygifttracker.domain.DateInput
 import com.jeiel.daddygifttracker.data.EventRecord
 import com.jeiel.daddygifttracker.viewmodel.GyeongjosaViewModel
 import com.jeiel.daddygifttracker.ui.theme.*
@@ -59,7 +61,7 @@ fun EventRecordScreen(
     var amountReceivedStr by remember { mutableStateOf(existingRecord?.amountReceived?.toString() ?: "") }
     
     // Default date is today in YYYY-MM-DD
-    val todayStr = remember { SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date()) }
+    val todayStr = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
     var date by remember { mutableStateOf(existingRecord?.date ?: todayStr) }
     var location by remember { mutableStateOf(existingRecord?.location ?: "") }
     var memo by remember { mutableStateOf(existingRecord?.memo ?: "") }
@@ -291,7 +293,7 @@ fun EventRecordScreen(
                         unfocusedContainerColor = CardBeige
                     )
                 )
-                val givenAmt = amountGivenStr.toLongOrNull() ?: 0L
+                val givenAmt = AmountInput.parse(amountGivenStr) ?: 0L
                 if (givenAmt > 0) {
                     Text(
                         text = "👉 한글 금액 표시: ${FormatUtils.formatMoneyKoreanText(givenAmt)}",
@@ -326,7 +328,7 @@ fun EventRecordScreen(
                         unfocusedContainerColor = CardBeige
                     )
                 )
-                val recAmt = amountReceivedStr.toLongOrNull() ?: 0L
+                val recAmt = AmountInput.parse(amountReceivedStr) ?: 0L
                 if (recAmt > 0) {
                     Text(
                         text = "👉 한글 금액 표시: ${FormatUtils.formatMoneyKoreanText(recAmt)}",
@@ -425,8 +427,13 @@ fun EventRecordScreen(
                         Toast.makeText(context, "대상 지인을 반드시 명시해야 합니다.", Toast.LENGTH_SHORT).show()
                         return@Button
                     }
-                    val givenValue = amountGivenStr.toLongOrNull() ?: 0L
-                    val recValue = amountReceivedStr.toLongOrNull() ?: 0L
+                    // "50,000"처럼 쉼표가 든 값이 조용히 0원으로 저장되던 문제: 해석할 수 없으면 저장을 막는다.
+                    val givenValue = AmountInput.parse(amountGivenStr)
+                    val recValue = AmountInput.parse(amountReceivedStr)
+                    if (givenValue == null || recValue == null) {
+                        Toast.makeText(context, "금액은 숫자로만 입력해 주세요. (예: 50000 또는 50,000, 1조 원 미만)", Toast.LENGTH_LONG).show()
+                        return@Button
+                    }
                     
                     if (givenValue == 0L && recValue == 0L) {
                         Toast.makeText(context, "금액(보낸액 또는 받은액) 중 최소 하나는 채워주셔야 합니다.", Toast.LENGTH_SHORT).show()
@@ -434,8 +441,7 @@ fun EventRecordScreen(
                     }
 
                     // Date format validation
-                    val parts = date.split("-")
-                    if (parts.size != 3 || parts[0].length != 4 || parts[1].length != 2 || parts[2].length != 2) {
+                    if (!DateInput.isValid(date)) {
                         Toast.makeText(context, "장부 날짜 형식이 올바르지 않습니다. (예: 2026-06-15)", Toast.LENGTH_LONG).show()
                         return@Button
                     }

@@ -14,7 +14,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.jeiel.daddygifttracker.MainActivity
 import com.jeiel.daddygifttracker.R
-import java.util.Calendar
+import com.jeiel.daddygifttracker.domain.ReminderTiming
 
 object NotificationHelper {
     const val CHANNEL_ID = "gyeongjosa_reminders_channel"
@@ -64,60 +64,48 @@ object NotificationHelper {
         }
     }
 
-    @SuppressLint("ScheduleExactAlarm")
-    fun scheduleReminder(context: Context, reminderId: Int, title: String, message: String, dateString: String) {
-        // dateString format is "YYYY-MM-DD"
-        val parts = dateString.split("-")
-        if (parts.size != 3) {
-            Log.e("NotificationHelper", "Invalid date format for reminder: $dateString")
-            return
+    const val EXTRA_ANNUAL_DATE = "annualDate"
+
+    /**
+     * [triggerAtMillis]에 알림을 예약한다. [annualDate]가 있으면 알림이 울린 뒤
+     * [AlarmReceiver]가 다음 해 같은 날로 다시 예약한다(생일).
+     */
+    fun scheduleAt(
+        context: Context,
+        requestCode: Int,
+        title: String,
+        message: String,
+        triggerAtMillis: Long,
+        annualDate: String? = null
+    ) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val intent = Intent(context, AlarmReceiver::class.java).apply {
+            putExtra("id", requestCode)
+            putExtra("title", title)
+            putExtra("message", message)
+            if (annualDate != null) putExtra(EXTRA_ANNUAL_DATE, annualDate)
         }
 
-        try {
-            val year = parts[0].toInt()
-            val month = parts[1].toInt() - 1 // Calendar is 0-indexed for month
-            val day = parts[2].toInt()
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
 
-            val calendar = Calendar.getInstance().apply {
-                set(Calendar.YEAR, year)
-                set(Calendar.MONTH, month)
-                set(Calendar.DAY_OF_MONTH, day)
-                set(Calendar.HOUR_OF_DAY, 9) // Notify at 9 AM
-                set(Calendar.MINUTE, 0)
-                set(Calendar.SECOND, 0)
-            }
-
-            // If scheduled time has already passed, don't schedule it
-            if (calendar.timeInMillis < System.currentTimeMillis()) {
-                Log.d("NotificationHelper", "Reminder date $dateString is in the past. Skip scheduling.")
-                return
-            }
-
-            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            val intent = Intent(context, AlarmReceiver::class.java).apply {
-                putExtra("id", reminderId)
-                putExtra("title", title)
-                putExtra("message", message)
-            }
-
-            val pendingIntent = PendingIntent.getBroadcast(
-                context,
-                reminderId,
-                intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-
-            // Use setAndAllowWhileIdle for reliable trigger on modern Android
-            alarmManager.setAndAllowWhileIdle(
-                AlarmManager.RTC_WAKEUP,
-                calendar.timeInMillis,
-                pendingIntent
-            )
-            Log.d("NotificationHelper", "Scheduled reminder: '$title' at $dateString")
-        } catch (e: Exception) {
-            Log.e("NotificationHelper", "Error scheduling alarm", e)
-        }
+        // 정확한 알람 권한(SCHEDULE_EXACT_ALARM)이 필요 없는 비정확 알람. 오전 9시 전후로 울린다.
+        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
+        Log.d("NotificationHelper", "Scheduled reminder $requestCode at $triggerAtMillis")
     }
+
+    /** 이 요청 코드로 예약된 알람(PendingIntent)이 남아 있는지. 재부팅·강제 종료 후에는 false. */
+    fun isScheduled(context: Context, requestCode: Int): Boolean =
+        PendingIntent.getBroadcast(
+            context,
+            requestCode,
+            Intent(context, AlarmReceiver::class.java),
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+        ) != null
 
     fun cancelReminder(context: Context, reminderId: Int) {
         try {
@@ -130,6 +118,7 @@ object NotificationHelper {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             alarmManager.cancel(pendingIntent)
+            pendingIntent.cancel() // isScheduled()가 취소된 알람을 예약됨으로 보지 않도록 PendingIntent도 해제
             Log.d("NotificationHelper", "Cancelled reminder with ID: $reminderId")
         } catch (e: Exception) {
             Log.e("NotificationHelper", "Error canceling alarm", e)
@@ -144,6 +133,11 @@ class AlarmReceiver : BroadcastReceiver() {
         val message = intent.getStringExtra("message") ?: "일정을 확인할 시간입니다."
 
         NotificationHelper.showNotification(context, id, title, message)
+
+        // 매년 반복 알림(생일)은 다음 해로 다시 예약한다.
+        val annualDate = intent.getStringExtra(NotificationHelper.EXTRA_ANNUAL_DATE) ?: return
+        val next = ReminderTiming.nextAnnualTriggerMillis(annualDate, System.currentTimeMillis()) ?: return
+        NotificationHelper.scheduleAt(context, id, title, message, next, annualDate)
     }
 }
 

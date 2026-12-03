@@ -15,6 +15,17 @@ class GyeongjosaRepository(
 
     suspend fun getPersonByIdOneShot(id: Int): Person? = personDao.getPersonByIdOneShot(id)
 
+    // StateFlow(WhileSubscribed)의 .value는 화면이 구독하지 않으면 빈 목록일 수 있어,
+    // 백업·초기화·알림 복원처럼 전체 데이터가 필요한 작업은 DB를 직접 한 번 읽는다.
+    suspend fun getAllPersonsOnce(): List<Person> = personDao.getAllPersonsOnce()
+
+    suspend fun getAllEventRecordsOnce(): List<EventRecord> = eventRecordDao.getAllEventRecordsOnce()
+
+    suspend fun getAllRemindersOnce(): List<RelationshipReminder> = reminderDao.getAllRemindersOnce()
+
+    suspend fun getRemindersForPersonOnce(personId: Int): List<RelationshipReminder> =
+        reminderDao.getRemindersForPersonOnce(personId)
+
     fun getEventRecordsForPerson(personId: Int): Flow<List<EventRecord>> =
         eventRecordDao.getEventRecordsForPerson(personId)
 

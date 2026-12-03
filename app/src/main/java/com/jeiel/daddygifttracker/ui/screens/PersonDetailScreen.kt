@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jeiel.daddygifttracker.domain.DateInput
 import com.jeiel.daddygifttracker.data.EventRecord
 import com.jeiel.daddygifttracker.data.Person
 import com.jeiel.daddygifttracker.data.RelationshipReminder
@@ -71,7 +72,7 @@ fun PersonDetailScreen(
     val totalSent = remember(personRecords) { personRecords.sumOf { it.amountGiven } }
     val totalReceived = remember(personRecords) { personRecords.sumOf { it.amountReceived } }
 
-    val todayStr = remember { SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date()) }
+    val todayStr = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
 
     // Last Contacted Date (newest past event date)
     val lastContactDate = remember(personRecords, todayStr) {
@@ -616,8 +617,7 @@ fun PersonDetailScreen(
                             Toast.makeText(context, "알림 제목을 기재해 주세요.", Toast.LENGTH_SHORT).show()
                             return@Button
                         }
-                        val parts = reminderDate.split("-")
-                        if (parts.size != 3 || parts[0].length != 4 || parts[1].length != 2 || parts[2].length != 2) {
+                        if (!DateInput.isValid(reminderDate)) {
                             Toast.makeText(context, "날짜 형식이 올바르지 않습니다. (YYYY-MM-DD)", Toast.LENGTH_LONG).show()
                             return@Button
                         }

@@ -10,7 +10,9 @@ import android.widget.Toast
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.jeiel.daddygifttracker.data.*
-import com.jeiel.daddygifttracker.notification.NotificationHelper
+import com.jeiel.daddygifttracker.domain.BackupCsv
+import com.jeiel.daddygifttracker.notification.ReminderScheduler
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -18,9 +20,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import java.text.SimpleDateFormat
-import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -52,20 +55,23 @@ class GyeongjosaViewModel(application: Application) : AndroidViewModel(applicati
         _selectedPersonId.value = personId
     }
 
+    init {
+        // 앱을 열 때마다 저장된 일정 기준으로 알람을 다시 맞춘다(같은 요청 코드로 덮어써서 중복되지 않음).
+        // 이전 버전에서 출생 연도 날짜로 예약하려다 건너뛴 생일 알림도 여기서 복구된다.
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                ReminderScheduler.restoreAll(getApplication(), repository)
+            } catch (e: Exception) {
+                Log.e("GyeongjosaViewModel", "Failed to restore reminders", e)
+            }
+        }
+    }
+
     // Insert/Update/Delete operations with Notification Scheduling
     fun insertPerson(person: Person, onComplete: (Int) -> Unit = {}) {
         viewModelScope.launch {
             val id = repository.insertPerson(person).toInt()
-            // Schedule custom birthday reminder if birthday is present
-            if (person.birthday.isNotBlank()) {
-                NotificationHelper.scheduleReminder(
-                    context = getApplication(),
-                    reminderId = id + 100000, // offset
-                    title = "🎂 생신 알림",
-                    message = "${person.name} (${person.relationType})님의 생신입니다. 마음이 담긴 인사를 전해 보세요.",
-                    dateString = person.birthday
-                )
-            }
+            ReminderScheduler.scheduleBirthday(getApplication(), person.copy(id = id))
             onComplete(id)
         }
     }
@@ -73,27 +79,18 @@ class GyeongjosaViewModel(application: Application) : AndroidViewModel(applicati
     fun updatePerson(person: Person) {
         viewModelScope.launch {
             repository.updatePerson(person)
-
-            // Reschedule birthday alert if birthday is set
-            if (person.birthday.isNotBlank()) {
-                NotificationHelper.cancelReminder(getApplication(), person.id + 100000)
-                NotificationHelper.scheduleReminder(
-                    context = getApplication(),
-                    reminderId = person.id + 100000,
-                    title = "🎂 생신 알림",
-                    message = "${person.name} (${person.relationType})님의 생신입니다. 마음이 담긴 인사를 전해 보세요.",
-                    dateString = person.birthday
-                )
-            } else {
-                NotificationHelper.cancelReminder(getApplication(), person.id + 100000)
-            }
+            // 생일이 비었으면 취소만, 있으면 다음 생일로 다시 예약한다.
+            ReminderScheduler.scheduleBirthday(getApplication(), person)
         }
     }
 
     fun deletePerson(person: Person) {
         viewModelScope.launch {
-            // Cancel notifications associated
-            NotificationHelper.cancelReminder(getApplication(), person.id + 100000)
+            // 생일 알림뿐 아니라 이 지인의 일정 알림도 취소한다(삭제된 지인 알림이 계속 울리던 문제).
+            ReminderScheduler.cancelBirthday(getApplication(), person.id)
+            repository.getRemindersForPersonOnce(person.id).forEach {
+                ReminderScheduler.cancelReminder(getApplication(), it.id)
+            }
             repository.deletePerson(person)
         }
     }
@@ -122,20 +119,8 @@ class GyeongjosaViewModel(application: Application) : AndroidViewModel(applicati
     fun insertReminder(reminder: RelationshipReminder, onComplete: () -> Unit = {}) {
         viewModelScope.launch {
             val id = repository.insertReminder(reminder).toInt()
-            
-            // Generate notification content
-            viewModelScope.launch {
-                val person = repository.getPersonByIdOneShot(reminder.personId)
-                val nm = person?.name ?: "인맥"
-                val rel = person?.relationType ?: "기타"
-                NotificationHelper.scheduleReminder(
-                    context = getApplication(),
-                    reminderId = id + 200000, // offset for general reminders
-                    title = "📅 경조사/약속 일정 알림",
-                    message = "$nm($rel) - ${reminder.title} 일정이 있습니다. 잊지 말고 챙기세요!",
-                    dateString = reminder.reminderDate
-                )
-            }
+            val person = repository.getPersonByIdOneShot(reminder.personId)
+            ReminderScheduler.scheduleReminder(getApplication(), reminder.copy(id = id), person)
             onComplete()
         }
     }
@@ -145,25 +130,17 @@ class GyeongjosaViewModel(application: Application) : AndroidViewModel(applicati
             val updated = reminder.copy(isDone = !reminder.isDone)
             repository.updateReminder(updated)
             if (updated.isDone) {
-                NotificationHelper.cancelReminder(getApplication(), updated.id + 200000)
+                ReminderScheduler.cancelReminder(getApplication(), updated.id)
             } else {
                 val person = repository.getPersonByIdOneShot(reminder.personId)
-                val nm = person?.name ?: "인맥"
-                val rel = person?.relationType ?: "기타"
-                NotificationHelper.scheduleReminder(
-                    context = getApplication(),
-                    reminderId = updated.id + 200000,
-                    title = "📅 경조사/약속 일정 알림",
-                    message = "$nm($rel) - ${reminder.title} 일정이 있습니다. 잊지 말고 챙기세요!",
-                    dateString = reminder.reminderDate
-                )
+                ReminderScheduler.scheduleReminder(getApplication(), updated, person)
             }
         }
     }
 
     fun deleteReminder(reminder: RelationshipReminder) {
         viewModelScope.launch {
-            NotificationHelper.cancelReminder(getApplication(), reminder.id + 200000)
+            ReminderScheduler.cancelReminder(getApplication(), reminder.id)
             repository.deleteReminder(reminder)
         }
     }
@@ -172,47 +149,26 @@ class GyeongjosaViewModel(application: Application) : AndroidViewModel(applicati
     fun exportToCSV(onResult: (Boolean, String) -> Unit) {
         viewModelScope.launch {
             try {
-                val personList = persons.value
-                val recordList = records.value
-
-                val csvContent = StringBuilder()
-                
-                // Add Privacy warning & Header
-                csvContent.append("# 경조사·인맥 장부 데이터 백업 파일\n")
-                csvContent.append("# 인명 정보 및 경조사 지출 내역을 포함하고 있습니다. 소중히 관리하세요.\n\n")
-
-                // Section 1: Persons
-                csvContent.append("비밀 인맥 정보\n")
-                csvContent.append("ID,이름,관계유형,소속/모임,전화번호,중요도,생년월일(기념일),메모\n")
-                for (p in personList) {
-                    csvContent.append("${p.id},\"${p.name}\",\"${p.relationType}\",\"${p.groupName}\",\"${p.phone}\",${p.importance},\"${p.birthday}\",\"${p.memo}\"\n")
+                val (fileName, csvContent, path) = withContext(Dispatchers.IO) {
+                    // 설정 화면은 persons/records Flow를 구독하지 않아 .value가 빈 목록일 수 있다.
+                    // 그 상태로 "백업 완료"를 띄우면 빈 백업이 남으므로 DB에서 직접 읽는다.
+                    val csv = BackupCsv.build(repository.getAllPersonsOnce(), repository.getAllEventRecordsOnce())
+                    val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+                    val name = "경조사장부백업_$timestamp.csv"
+                    val directory = getApplication<Application>().getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS)
+                        ?: throw IOException("외부 저장소를 사용할 수 없습니다.")
+                    val file = File(directory, name)
+                    file.parentFile?.mkdirs()
+                    // BOM: 엑셀에서 한글이 깨지지 않게 한다.
+                    file.writeText(BackupCsv.UTF8_BOM + csv, Charsets.UTF_8)
+                    Triple(name, csv, file.absolutePath)
                 }
-
-                csvContent.append("\n\n")
-
-                // Section 2: Records
-                csvContent.append("경조사 장부 기록\n")
-                csvContent.append("기록ID,지인ID,지인이름,경조사유형,보낸금액,받은금액,날짜,장소,메모\n")
-                for (r in recordList) {
-                    val pName = personList.firstOrNull { it.id == r.personId }?.name ?: "알수없음"
-                    csvContent.append("${r.id},${r.personId},\"${pName}\",\"${r.eventType}\",${r.amountGiven},${r.amountReceived},\"${r.date}\",\"${r.location}\",\"${r.memo}\"\n")
-                }
-
-                val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-                val fileName = "경조사장부백업_$timestamp.csv"
-                
-                // Write to external documents or app storage with zero permission requirement
-                val directory = getApplication<Application>().getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS)
-                val file = File(directory, fileName)
-                file.parentFile?.mkdirs()
-                file.writeText(csvContent.toString(), Charsets.UTF_8)
 
                 // Also copy to Clip board as fallback
                 val clipboard = getApplication<Application>().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                val clip = ClipData.newPlainText("gyeongjosa_csv_backup", csvContent.toString())
-                clipboard.setPrimaryClip(clip)
+                clipboard.setPrimaryClip(ClipData.newPlainText("gyeongjosa_csv_backup", csvContent))
 
-                onResult(true, "클립보드 복사 및 내부 문서 폴더 저장 완료!\n경로: ${file.absolutePath}")
+                onResult(true, "클립보드 복사 및 내부 문서 폴더 저장 완료!\n파일: $fileName\n경로: $path")
             } catch (e: Exception) {
                 Log.e("GyeongjosaViewModel", "Failed to export CSV", e)
                 onResult(false, "오류가 발생했습니다: ${e.localizedMessage}")
@@ -223,18 +179,14 @@ class GyeongjosaViewModel(application: Application) : AndroidViewModel(applicati
     // Reset Data Function
     fun resetAllData(onComplete: () -> Unit) {
         viewModelScope.launch {
-            // Cancel all alarms first
-            for (p in persons.value) {
-                NotificationHelper.cancelReminder(getApplication(), p.id + 100000)
+            withContext(Dispatchers.IO) {
+                // 구독하지 않는 StateFlow의 .value 대신 DB에서 읽어 모든 알람을 취소한다.
+                repository.getAllPersonsOnce().forEach { ReminderScheduler.cancelBirthday(getApplication(), it.id) }
+                repository.getAllRemindersOnce().forEach { ReminderScheduler.cancelReminder(getApplication(), it.id) }
+                // clearAllTables()는 메인 스레드에서 부르면 IllegalStateException으로 앱이 죽는다.
+                db.clearAllTables()
             }
-            for (r in reminders.value) {
-                NotificationHelper.cancelReminder(getApplication(), r.id + 200000)
-            }
-
-            // Clear tables
-            db.clearAllTables()
             onComplete()
         }
     }
 }
-

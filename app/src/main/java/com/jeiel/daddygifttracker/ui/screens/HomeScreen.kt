@@ -47,7 +47,7 @@ fun HomeScreen(
     val currentCalendar = Calendar.getInstance()
     val currentYear = currentCalendar.get(Calendar.YEAR)
     val currentMonth = currentCalendar.get(Calendar.MONTH) + 1 // 1-12
-    val currentMonthString = String.format("%02d", currentMonth)
+    val currentMonthString = String.format(Locale.US, "%02d", currentMonth)
 
     // People to celebrate this month (birthday in this month)
     val thisMonthBirthdays = remember(persons) {
@@ -63,7 +63,7 @@ fun HomeScreen(
 
     // Upcoming reminders
     val activeReminders = remember(reminders, persons) {
-        val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+        val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         reminders.filter { !it.isDone && it.reminderDate >= todayStr }
             .take(3)
     }
