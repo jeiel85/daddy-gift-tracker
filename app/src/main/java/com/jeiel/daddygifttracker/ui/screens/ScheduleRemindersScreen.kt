@@ -43,7 +43,7 @@ fun ScheduleRemindersScreen(
 
     var activeTab by remember { mutableStateOf(0) } // 0: 예정된 일정, 1: 완료된 일정, 2: 🌾 명절 인사 관리기
 
-    val todayStr = remember { SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date()) }
+    val todayStr = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
 
     // Split reminders
     val upcomingReminders = remember(reminders) {

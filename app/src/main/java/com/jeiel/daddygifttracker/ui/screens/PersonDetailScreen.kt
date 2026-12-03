@@ -72,7 +72,7 @@ fun PersonDetailScreen(
     val totalSent = remember(personRecords) { personRecords.sumOf { it.amountGiven } }
     val totalReceived = remember(personRecords) { personRecords.sumOf { it.amountReceived } }
 
-    val todayStr = remember { SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date()) }
+    val todayStr = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
 
     // Last Contacted Date (newest past event date)
     val lastContactDate = remember(personRecords, todayStr) {

@@ -61,7 +61,7 @@ fun EventRecordScreen(
     var amountReceivedStr by remember { mutableStateOf(existingRecord?.amountReceived?.toString() ?: "") }
     
     // Default date is today in YYYY-MM-DD
-    val todayStr = remember { SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date()) }
+    val todayStr = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
     var date by remember { mutableStateOf(existingRecord?.date ?: todayStr) }
     var location by remember { mutableStateOf(existingRecord?.location ?: "") }
     var memo by remember { mutableStateOf(existingRecord?.memo ?: "") }

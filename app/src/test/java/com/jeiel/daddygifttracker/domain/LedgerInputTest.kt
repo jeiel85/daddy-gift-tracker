@@ -28,6 +28,19 @@ class LedgerInputTest {
     }
 
     @Test
+    fun parseRejectsMisplacedCommasInsteadOfDroppingThem() {
+        // 쉼표를 그냥 지우면 "50,00" → 5000, "5,0000" → 50000으로 조용히 저장됐다.
+        assertNull(AmountInput.parse("50,00"))
+        assertNull(AmountInput.parse("5,0000"))
+        assertNull(AmountInput.parse(",500"))
+        assertNull(AmountInput.parse("500,"))
+        assertNull(AmountInput.parse("1,,000"))
+        assertNull(AmountInput.parse("1000,000"))
+        assertEquals(1_000L, AmountInput.parse("1,000"))
+        assertEquals(1_234_567L, AmountInput.parse("1,234,567원"))
+    }
+
+    @Test
     fun dateValidationChecksRealCalendar() {
         assertTrue(DateInput.isValid("2026-06-15"))
         assertTrue(DateInput.isValid("2024-02-29"))

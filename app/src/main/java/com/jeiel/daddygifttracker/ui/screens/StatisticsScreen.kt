@@ -27,7 +27,7 @@ fun StatisticsScreen(viewModel: GyeongjosaViewModel) {
     val persons by viewModel.persons.collectAsState()
     val records by viewModel.records.collectAsState()
 
-    val currentYearString = remember { SimpleDateFormat("yyyy", Locale.getDefault()).format(Date()) }
+    val currentYearString = remember { SimpleDateFormat("yyyy", Locale.US).format(Date()) }
 
     // 1. Annual filtering
     val thisYearRecords = remember(records, currentYearString) {
