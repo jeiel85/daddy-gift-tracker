@@ -4,6 +4,7 @@ import android.app.KeyguardManager
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -76,6 +77,7 @@ class AppFlowTest {
         assertEquals(listOf(Direction.GIVEN, "결혼", 100_000L, Days.today()), saved.records.single().run { listOf(direction, kind, amount, date) })
 
         waitFor("보낸 돈")
+        rule.onNodeWithContentDescription("기록하기").assertHasClickAction()
         tap("김민수")
         waitFor("기록 고치기")
         rule.onNodeWithContentDescription("기록 지우기").performClick()

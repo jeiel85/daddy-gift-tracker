@@ -181,8 +181,9 @@ fun Tabs(selected: Tab, onSelect: (Tab) -> Unit) {
 fun AddButton(go: Navigator) {
     var open by remember { mutableStateOf(false) }
     Box {
+        // 이 단추는 text를 화면 읽기에 넘기지 않아 아이콘에 이름을 붙인다.
         ExtendedFloatingActionButton(
-            text = { Text("기록하기", style = MaterialTheme.typography.labelLarge) }, icon = { Icon(AppIcons.Plus, null) },
+            text = { Text("기록하기", style = MaterialTheme.typography.labelLarge) }, icon = { Icon(AppIcons.Plus, "기록하기") },
             onClick = { open = true }, shape = RoundedCornerShape(12.dp), containerColor = LocalInk.current.ink, contentColor = LocalInk.current.onInk,
         )
         DropdownMenu(open, { open = false }) {
