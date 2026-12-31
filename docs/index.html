@@ -3,328 +3,68 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>경조사 인맥 관리 | Daddy Gift Tracker</title>
-    <meta
-      name="description"
-      content="경조사비, 인맥, 일정 알림, 관계별 통계를 로컬에서 관리하는 Android 장부 앱"
-    />
+    <title>경조사 인맥 관리</title>
+    <meta name="description" content="누구에게 얼마를 보내고 받았는지 적는 안드로이드 경조사 장부" />
     <link rel="icon" type="image/png" href="assets/favicon.png" />
     <meta property="og:title" content="경조사 인맥 관리" />
-    <meta
-      property="og:description"
-      content="결혼식, 장례식, 돌잔치, 명절 인사까지 놓치기 쉬운 관계의 기록을 차분하게 관리하세요."
-    />
-    <meta property="og:image" content="assets/landing-hero.png" />
+    <meta property="og:description" content="누구에게 얼마를 보내고 받았는지 적는 안드로이드 경조사 장부" />
+    <meta property="og:image" content="https://jeiel85.github.io/daddy-gift-tracker/assets/feature.png" />
     <style>
-      :root {
-        color-scheme: light;
-        --navy: #10233f;
-        --navy-2: #1d3358;
-        --paper: #fff8ea;
-        --soft: #f4ead9;
-        --gold: #c79a48;
-        --coral: #d97962;
-        --green: #6e8a67;
-        --ink: #1b2430;
-      }
-
-      * {
-        box-sizing: border-box;
-      }
-
-      body {
-        margin: 0;
-        font-family: Inter, Pretendard, "Noto Sans KR", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-        color: var(--ink);
-        background: var(--paper);
-      }
-
-      header {
-        position: absolute;
-        inset: 0 0 auto;
-        z-index: 2;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 22px clamp(20px, 5vw, 72px);
-        color: white;
-      }
-
-      .brand {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        font-weight: 800;
-      }
-
-      .brand img {
-        width: 42px;
-        height: 42px;
-        border-radius: 12px;
-      }
-
-      nav a {
-        color: white;
-        font-weight: 700;
-        margin-left: 18px;
-        text-decoration: none;
-      }
-
-      .hero {
-        min-height: 760px;
-        position: relative;
-        display: grid;
-        align-items: center;
-        padding: 120px clamp(20px, 5vw, 72px) 72px;
-        overflow: hidden;
-        color: white;
-      }
-
-      .hero::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background:
-          linear-gradient(90deg, rgba(16, 35, 63, 0.98) 0%, rgba(16, 35, 63, 0.72) 38%, rgba(16, 35, 63, 0.08) 72%),
-          url("assets/landing-hero.png") center / cover;
-      }
-
-      .hero-content {
-        position: relative;
-        max-width: 660px;
-      }
-
-      .eyebrow {
-        color: #f0cb86;
-        font-weight: 800;
-        letter-spacing: 0.02em;
-      }
-
-      h1 {
-        margin: 14px 0;
-        font-size: clamp(42px, 7vw, 76px);
-        line-height: 1.02;
-      }
-
-      .lead {
-        max-width: 580px;
-        font-size: 20px;
-        line-height: 1.7;
-        color: #f8efe2;
-      }
-
-      .actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 12px;
-        margin-top: 32px;
-      }
-
-      .button {
-        display: inline-flex;
-        align-items: center;
-        border-radius: 8px;
-        padding: 14px 18px;
-        font-weight: 800;
-        text-decoration: none;
-      }
-
-      .primary {
-        background: var(--gold);
-        color: #13233a;
-      }
-
-      .secondary {
-        border: 1px solid rgba(255, 255, 255, 0.5);
-        color: white;
-      }
-
-      main {
-        padding: 72px clamp(20px, 5vw, 72px);
-      }
-
-      .section-title {
-        max-width: 760px;
-        margin: 0 auto 32px;
-        text-align: center;
-      }
-
-      .section-title h2 {
-        margin: 0 0 10px;
-        font-size: 34px;
-      }
-
-      .section-title p {
-        margin: 0;
-        color: #556070;
-        line-height: 1.7;
-      }
-
-      .grid {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 18px;
-        max-width: 1120px;
-        margin: 0 auto;
-      }
-
-      .card {
-        background: #fffdf7;
-        border: 1px solid #eadcc6;
-        border-radius: 8px;
-        padding: 24px;
-        box-shadow: 0 12px 30px rgba(16, 35, 63, 0.08);
-      }
-
-      .card strong {
-        color: var(--navy);
-        display: block;
-        font-size: 18px;
-        margin-bottom: 10px;
-      }
-
-      .card p {
-        color: #5d6671;
-        line-height: 1.65;
-        margin: 0;
-      }
-
-      .privacy {
-        max-width: 1120px;
-        margin: 56px auto 0;
-        display: grid;
-        grid-template-columns: 0.9fr 1.1fr;
-        gap: 32px;
-        align-items: center;
-      }
-
-      .privacy img {
-        width: min(220px, 55vw);
-        border-radius: 48px;
-        justify-self: center;
-      }
-
-      .privacy h2 {
-        font-size: 32px;
-        margin: 0 0 12px;
-      }
-
-      .privacy p {
-        color: #505a67;
-        line-height: 1.75;
-      }
-
-      footer {
-        background: var(--navy);
-        color: #e9edf4;
-        padding: 28px clamp(20px, 5vw, 72px);
-        text-align: center;
-      }
-
-      @media (max-width: 840px) {
-        header {
-          position: relative;
-          background: var(--navy);
-        }
-
-        nav {
-          display: none;
-        }
-
-        .hero {
-          min-height: 660px;
-          padding-top: 80px;
-        }
-
-        .hero::before {
-          background:
-            linear-gradient(180deg, rgba(16, 35, 63, 0.97) 0%, rgba(16, 35, 63, 0.78) 54%, rgba(16, 35, 63, 0.35) 100%),
-            url("assets/landing-hero.png") center / cover;
-        }
-
-        .grid,
-        .privacy {
-          grid-template-columns: 1fr;
-        }
-      }
+      :root { color-scheme: light dark; --paper: #f3f5f3; --ink: #17201d; --soft: #59645f; --line: #dce1dd; }
+      @media (prefers-color-scheme: dark) { :root { --paper: #111413; --ink: #edf0ee; --soft: #a5afaa; --line: #2d3330; } }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.65 Pretendard, "Noto Sans KR", system-ui, sans-serif; word-break: keep-all; }
+      main { max-width: 960px; margin: 0 auto; padding: 56px 24px 72px; }
+      header { display: flex; align-items: center; gap: 20px; }
+      header img { width: 84px; height: 84px; }
+      h1 { margin: 0; font-size: 34px; line-height: 1.25; }
+      header p { margin: 4px 0 0; color: var(--soft); }
+      .shots { display: flex; gap: 16px; overflow-x: auto; margin: 40px -24px; padding: 0 24px; }
+      .shots img { height: 540px; border: 1px solid var(--line); border-radius: 14px; }
+      h2 { margin: 48px 0 12px; font-size: 22px; }
+      ul { margin: 0; padding-left: 20px; }
+      li { margin: 8px 0; }
+      a { color: inherit; }
+      footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--soft); font-size: 15px; }
     </style>
   </head>
   <body>
-    <header>
-      <div class="brand">
-        <img src="assets/app-icon.png" alt="" />
-        <span>경조사 인맥 관리</span>
-      </div>
-      <nav aria-label="주요 링크">
-        <a href="#features">기능</a>
-        <a href="#privacy">로컬 보관</a>
-        <a href="https://github.com/jeiel85/daddy-gift-tracker">GitHub</a>
-      </nav>
-    </header>
-
-    <section class="hero">
-      <div class="hero-content">
-        <div class="eyebrow">Daddy Gift Tracker for Android</div>
-        <h1>경조사비와 인맥을 한 권의 장부처럼</h1>
-        <p class="lead">
-          결혼식, 장례식, 돌잔치, 생일, 명절 인사까지. 누구에게 얼마를 보내고 받았는지,
-          다음에는 누구를 챙겨야 하는지 차분하게 기록합니다.
-        </p>
-        <div class="actions">
-          <a class="button primary" href="https://github.com/jeiel85/daddy-gift-tracker">소스 보기</a>
-          <a class="button secondary" href="#features">기능 살펴보기</a>
-        </div>
-      </div>
-    </section>
-
     <main>
-      <section id="features">
-        <div class="section-title">
-          <h2>관계 관리에 필요한 것만 단단하게</h2>
-          <p>금액 기록, 사람별 히스토리, 일정 알림, 통계까지 실제 경조사 장부 흐름에 맞춰 구성했습니다.</p>
-        </div>
-        <div class="grid">
-          <article class="card">
-            <strong>인맥부</strong>
-            <p>관계, 소속, 연락처, 중요도, 메모를 지인별로 정리하고 빠르게 검색합니다.</p>
-          </article>
-          <article class="card">
-            <strong>경조사비 기록</strong>
-            <p>보낸 금액과 받은 금액, 장소, 날짜, 메모를 함께 저장해 다음 의사결정에 참고합니다.</p>
-          </article>
-          <article class="card">
-            <strong>일정 알림</strong>
-            <p>생일, 명절 인사, 다음 경조사를 로컬 알림으로 예약해 관계를 놓치지 않습니다.</p>
-          </article>
-          <article class="card">
-            <strong>관계별 통계</strong>
-            <p>누적 지출/수입과 관계별 흐름을 확인해 품앗이 균형을 파악합니다.</p>
-          </article>
-          <article class="card">
-            <strong>CSV 백업</strong>
-            <p>기록을 CSV로 내보내고 클립보드에 복사해 별도 보관할 수 있습니다.</p>
-          </article>
-          <article class="card">
-            <strong>로컬 우선</strong>
-            <p>민감한 인맥과 금액 데이터는 기기 안에 저장하고 기본 클라우드 백업도 비활성화했습니다.</p>
-          </article>
-        </div>
-      </section>
-
-      <section id="privacy" class="privacy">
-        <img src="assets/app-icon.png" alt="경조사 인맥 관리 앱 아이콘" />
+      <header>
+        <img src="assets/app-icon.png" alt="" />
         <div>
-          <h2>가볍지만 실제 릴리즈를 향한 코드</h2>
-          <p>
-            릴리즈용 Application ID, 로컬 키스토어 서명, Play Console 그래픽/릴리즈 노트,
-            GitHub Pages landing을 갖췄습니다.
-          </p>
+          <h1>경조사 인맥 관리</h1>
+          <p>누구에게 얼마를 보내고 받았는지 적는 안드로이드 장부</p>
         </div>
-      </section>
-    </main>
+      </header>
 
-    <footer>
-      경조사 인맥 관리 · Daddy Gift Tracker · Android local-first ledger
-    </footer>
+      <div class="shots">
+        <img src="assets/01-ledger.png" alt="장부 화면. 올해 보낸 돈과 받은 돈, 다가오는 경조사, 기록 목록" />
+        <img src="assets/02-record.png" alt="기록 화면. 이 사람에게 전에 받은 금액을 보고 보낼 금액을 정한다" />
+        <img src="assets/03-person.png" alt="사람 화면. 한 사람과 주고받은 금액과 기록" />
+        <img src="assets/04-host.png" alt="내 행사 화면. 받은 봉투 명단과 인사 여부" />
+        <img src="assets/05-envelope.png" alt="봉투 쓰기 화면. 봉투 앞면과 뒷면에 쓸 말" />
+      </div>
+
+      <h2>하는 일</h2>
+      <ul>
+        <li>보낸 돈과 받은 돈을 사람별로 모으고, 전에 받은 금액을 보며 보낼 금액을 정합니다.</li>
+        <li>내 결혼식이나 장례에 들어온 봉투를 이름과 금액만으로 이어서 적고, 인사한 분을 표시합니다.</li>
+        <li>청첩장이나 부고 문자를 붙여 넣으면 날짜, 시각, 장소를 읽어 일정으로 적고 하루 전에 알려 줍니다.</li>
+        <li>축결혼, 부의처럼 봉투에 쓸 말을 봉투 모양 그대로 보여 줍니다.</li>
+        <li>엑셀과 CSV 표를 가져오고, CSV로 내보냅니다.</li>
+        <li>정해 둔 파일에 자동으로 백업합니다. 구글 드라이브에 두면 휴대폰을 바꿔도 되살릴 수 있습니다.</li>
+      </ul>
+
+      <h2 id="privacy">개인정보</h2>
+      <ul>
+        <li>기록은 휴대폰 안에만 저장됩니다. 앱에는 인터넷 권한이 없고 회원 가입도 없습니다.</li>
+        <li>구글 백업(클라우드)에는 올리지 않습니다. 새 휴대폰으로 직접 옮기는 기능을 쓸 때만 함께 옮겨집니다.</li>
+        <li>백업과 내보내기 파일은 사용자가 고른 곳에만 만듭니다. 이 파일에는 암호가 걸려 있지 않습니다.</li>
+        <li>연락처는 사용자가 고른 한 건만 읽습니다. 연락처 전체를 볼 권한은 요청하지 않습니다.</li>
+      </ul>
+
+      <footer><a href="https://github.com/jeiel85/daddy-gift-tracker">GitHub</a></footer>
+    </main>
   </body>
 </html>

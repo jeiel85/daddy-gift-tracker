@@ -1,47 +1,51 @@
 # 경조사 인맥 관리
 
-![경조사 인맥 관리 hero](assets/readme-hero.png)
+![경조사 인맥 관리](docs/assets/feature.png)
 
-40~50대 아빠가 결혼식, 장례식, 돌잔치, 명절 인사처럼 놓치기 쉬운 관계의 기록을 차분하게 관리하는 Android 장부 앱입니다. 지인별 경조사비, 받은 금액, 다음에 챙길 일정, 관계별 통계를 한곳에 모아 둡니다.
+누구에게 얼마를 보내고 받았는지 적는 안드로이드 장부입니다. 기록은 휴대폰 안에만 저장되고, 앱에는 인터넷 권한이 없습니다.
 
-## 주요 기능
+## 기능
 
-- 인맥부: 가족, 친척, 회사, 동창, 친구, 교회 등 관계별 지인 기록
-- 경조사 장부: 보낸 돈과 받은 돈, 장소, 메모, 날짜를 지인별로 저장
-- 일정 알림: 생일, 명절 인사, 다음 경조사 챙김을 로컬 알림으로 예약
-- 통계: 누적 지출/수입과 관계별 흐름을 한눈에 확인
-- 백업: CSV 형태로 장부를 내보내고 클립보드로 복사
-- 로컬 우선: 민감한 인맥/금액 데이터를 기기 안에 보관
+- **장부**: 보낸 돈과 받은 돈, 화환·선물, 날짜(모르면 비워 둠), 장소, 메모. 초성으로 찾기, 달별 묶음, 지운 뒤 되돌리기
+- **금액 참고**: 그 사람에게 전에 받은 금액과, 같은 관계·같은 경조사에 내가 보내 온 금액의 가운데 값. 모두 내 장부에서 나온 값입니다
+- **내 행사**: 들어온 봉투를 이름과 금액만으로 이어서 적기, 인사 여부, 명단 내보내기
+- **다가오는 일**: 청첩장·부고 글에서 날짜·시각·장소 읽기(붙여넣기, 공유), 전날 저녁·당일 아침·생일 알림
+- **봉투 쓰기**: 경조사별로 봉투 앞뒤에 쓰는 말
+- **백업**: 고른 파일에 자동 백업(쓰고 나서 다시 읽어 확인), 되살리기와 되돌리기
+- **표**: 엑셀(.xlsx)·CSV(UTF-8, CP949) 가져오기, CSV 내보내기
+- **앱 잠금**: 휴대폰의 지문·얼굴·비밀번호
 
-## 릴리즈 정보
+## 구조
+
+MVVM 한 모듈입니다. 화면은 상태를 받아 그리고, 바꾸는 일은 `LedgerActions`로만 부탁합니다.
+
+| 패키지 | 맡은 일 |
+| --- | --- |
+| `domain` | 화면과 저장소를 모르는 규칙. 날짜·금액 읽기, 이름 찾기, 금액 참고, 초대 글 해석, 표·백업 형식 |
+| `data` | Room 표와 마이그레이션, `LedgerRepository`(여러 표를 함께 바꾸는 일은 모두 트랜잭션), 설정, 파일 읽고 쓰기 |
+| `notification` | 장부에서 울릴 알람을 계산해 맞추고, 울릴 때 장부를 다시 읽어 글을 만듦 |
+| `viewmodel` | 장부를 화면용 `Book`으로 정리, 저장·되돌리기·백업 흐름 |
+| `ui` | `theme`(색·글꼴), `components`(입력칸·봉투·줄), `screens`(화면) |
+
+지킬 것
+
+- 데이터베이스를 바꾸면 버전을 올리고 마이그레이션과 `MigrationTest`를 함께 고칩니다. `app/schemas/`에 표 구조가 남습니다. 장부를 비우고 새로 만드는 방식(`fallbackToDestructiveMigration`)은 쓰지 않습니다.
+- 사람을 넣을 때 `REPLACE`를 쓰지 않습니다. 외래 키 때문에 그 사람의 기록이 함께 지워집니다.
+- 색은 돈의 방향에만 씁니다. 보냄은 주홍, 받음은 쪽빛이고, 옆에 글로도 적습니다.
+
+## 빌드와 확인
+
+```powershell
+.\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+```
+
+JDK 21이 필요합니다. 시험은 모든 화면을 `app/build/screens/`에 그림으로 남기며, CI에서는 `screens` 산출물로 받습니다.
 
 - Application ID: `com.jeiel.daddygifttracker`
-- Current version: `1.1` (`versionCode` 2)
-- Minimum SDK: 24
-- Target SDK: 36
+- 버전: 2.0.0 (`versionCode` 3), minSdk 24, targetSdk 36
+- 릴리스 서명 파일은 `.keystore/`에만 두고 Git에 넣지 않습니다.
 
-## 빌드
+## 글꼴과 그림
 
-```powershell
-.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug
-```
-
-릴리즈 번들은 로컬 키스토어가 준비된 뒤 생성합니다.
-
-```powershell
-.\gradlew.bat :app:bundleRelease
-.\gradlew.bat :app:exportReleaseToDesktop
-```
-
-릴리즈 서명 파일은 `.keystore/`에만 보관하며 Git에는 포함하지 않습니다.
-
-## 공개 페이지와 스토어 자산
-
-- GitHub Pages landing: `docs/index.html`
-- Favicon/app icon: `docs/assets/favicon.png`, `docs/assets/app-icon.png`
-- Play Console graphics: `store-graphics/play-console-current/`
-- Play release notes: `play_store/release_notes/v1.1.txt`
-
-## 개발 원칙
-
-이 앱은 외부 AI 서비스나 서버 연동 없이 실제 경조사 기록 관리에 필요한 코드만 포함합니다. 릴리즈용 패키지명, 실제 앱 검증 테스트, 서명/내보내기 흐름을 사용합니다.
+- Pretendard, 본명조(Noto Serif KR): SIL Open Font License 1.1. 필요한 글자만 추려 이름을 바꿔 넣었고, 전문은 `app/src/main/assets/licenses/`에 있습니다.
+- 아이콘 원본: `art/icon-1024.png`
