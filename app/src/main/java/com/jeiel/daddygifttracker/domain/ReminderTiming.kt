@@ -4,10 +4,11 @@ import java.util.Calendar
 import java.util.TimeZone
 
 /**
- * 알림 발송 시각 계산. 모든 알림은 해당 날짜 오전 9시에 울린다.
+ * 알림 발송 시각 계산. 당일 알림은 오전 9시, 전날 알림은 봉투를 준비할 수 있게 저녁 7시에 울린다.
  */
 object ReminderTiming {
     const val NOTIFY_HOUR = 9
+    const val EVE_HOUR = 19
 
     /** 일회성 일정: 그 날짜 09:00. 형식이 틀리거나 이미 지났으면 null. */
     fun oneTimeTriggerMillis(date: String, nowMillis: Long, timeZone: TimeZone = TimeZone.getDefault()): Long? {
@@ -15,6 +16,13 @@ object ReminderTiming {
         val (year, month, day) = date.split("-").map { it.toInt() }
         val trigger = at(year, month, day, timeZone)
         return if (trigger > nowMillis) trigger else null
+    }
+
+    /** 전날 19:00. 형식이 틀리거나 이미 지났으면 null. */
+    fun dayBeforeTriggerMillis(date: String, nowMillis: Long, timeZone: TimeZone = TimeZone.getDefault()): Long? {
+        if (!DateInput.isValid(date)) return null
+        val (year, month, day) = Days.plus(date, -1).split("-").map { it.toInt() }
+        return at(year, month, day, timeZone, EVE_HOUR).takeIf { it > nowMillis }
     }
 
     /**
@@ -34,9 +42,9 @@ object ReminderTiming {
         return null
     }
 
-    private fun at(year: Int, month: Int, day: Int, timeZone: TimeZone): Long =
+    private fun at(year: Int, month: Int, day: Int, timeZone: TimeZone, hour: Int = NOTIFY_HOUR): Long =
         Calendar.getInstance(timeZone).apply {
             clear()
-            set(year, month - 1, day, NOTIFY_HOUR, 0, 0)
+            set(year, month - 1, day, hour, 0, 0)
         }.timeInMillis
 }
