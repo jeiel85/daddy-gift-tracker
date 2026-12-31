@@ -64,5 +64,8 @@ class RemindersTest {
         assertEquals("오늘 김민수 님 생일", Reminders.text(ReminderType.BIRTHDAY.code(1), ledger, settings, Days.today())?.title)
         assertNull(Reminders.text(eve, ledger.copy(schedules = emptyList()), settings, "2027-03-13"))
         assertNull(Reminders.text(eve, ledger, settings, "2027-03-20"))
+        // 울리기 직전에 끈 알림은 이미 예약돼 있었어도 보이지 않는다.
+        assertNull(Reminders.text(eve, ledger, settings.copy(notifyDayBefore = false), "2027-03-13"))
+        assertNull(Reminders.text(ReminderType.SAME_DAY.code(5), ledger, settings.copy(notifySameDay = false), "2027-03-14"))
     }
 }

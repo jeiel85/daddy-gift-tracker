@@ -94,11 +94,13 @@ object Reminders {
     /** 울릴 때 장부를 다시 읽어 글을 만든다. 그사이 지웠거나 끝낸 일이면 null. */
     fun text(code: Int, ledger: Ledger, settings: Settings, today: String): ReminderText? {
         val id = code % 100_000
-        return when (ReminderType.of(code)) {
+        val type = ReminderType.of(code)
+        return when (type) {
             ReminderType.BIRTHDAY -> ledger.people.firstOrNull { it.id == id && it.birthday.isNotBlank() }
                 ?.takeIf { settings.notifyBirthday }
                 ?.let { ReminderText("오늘 ${it.name} 님 생일", it.relationType.ifBlank { "생일" }) }
             ReminderType.SAME_DAY, ReminderType.DAY_BEFORE -> ledger.schedules.firstOrNull { it.id == id && !it.isDone }
+                ?.takeIf { if (type == ReminderType.SAME_DAY) settings.notifySameDay else settings.notifyDayBefore }
                 ?.let { s ->
                     val left = Days.between(today, s.date)
                     if (left < 0) return null

@@ -117,7 +117,8 @@ class LedgerRepository(private val db: AppDatabase) {
         val before = dao.recordsOnce()
         val events = dao.hostEventsOnce().toMutableList()
         // 파일 안에서 같은 줄이 두 번 나오는 것은 실제로 두 건일 수 있어 개수로 비교한다.
-        val existing = before.groupingBy { it.key() }.eachCount().toMutableMap()
+        val titles = events.associate { it.id to it.title }
+        val existing = before.groupingBy { it.key(titles[it.hostEventId].orEmpty()) }.eachCount().toMutableMap()
         var added = 0
         var duplicates = 0
         var newPeople = 0
@@ -133,9 +134,10 @@ class LedgerRepository(private val db: AppDatabase) {
                 personId = person.id, direction = row.direction, kind = row.kind, amount = row.amount,
                 gift = row.gift, date = row.date, place = row.place, memo = row.memo,
             )
-            val left = existing[record.key()] ?: 0
+            val key = record.key(row.hostEvent)
+            val left = existing[key] ?: 0
             if (left > 0) {
-                existing[record.key()] = left - 1
+                existing[key] = left - 1
                 duplicates++
                 continue
             }
@@ -150,5 +152,5 @@ class LedgerRepository(private val db: AppDatabase) {
         ImportResult(added, duplicates, newPeople)
     }
 
-    private fun LedgerRecord.key() = listOf(personId, direction, kind, amount, gift, date)
+    private fun LedgerRecord.key(event: String) = listOf(personId, direction, kind, amount, gift, date, place, memo, event)
 }

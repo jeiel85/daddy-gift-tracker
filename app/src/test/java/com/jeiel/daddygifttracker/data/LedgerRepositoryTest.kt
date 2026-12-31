@@ -105,6 +105,15 @@ class LedgerRepositoryTest {
     }
 
     @Test
+    fun sameMoneyOnTheSameDayForAnotherEventIsNotADuplicate() = runBlocking {
+        fun rows(event: String) = TableImport.read("이름,구분,금액,날짜,내 행사\n김민수,받음,5만,2026-05-01,$event".toByteArray(), Direction.GIVEN, "2026-12-31").rows
+        assertEquals(1, repository.importRows(rows("큰아이 결혼식")).added)
+        assertEquals(1, repository.importRows(rows("작은아이 돌잔치")).added)
+        assertEquals(ImportResult(0, 1, 0), repository.importRows(rows("큰아이 결혼식")))
+        assertEquals(2, repository.snapshot().hostEvents.size)
+    }
+
+    @Test
     fun importKeepsSameNameWithDifferentRelationApart() = runBlocking {
         repository.savePerson(Person(name = "김민수", relationType = "회사"))
         val rows = TableImport.read("이름,관계,금액\n김민수,친구,5만\n김민수,회사,10만\n김민수,,3만".toByteArray(), Direction.GIVEN, "2026-12-31").rows
