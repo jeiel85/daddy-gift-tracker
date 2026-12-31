@@ -12,6 +12,6 @@ class AppPackageInstrumentedTest {
   fun packageNameMatchesReleaseApplicationId() {
     val context = InstrumentationRegistry.getInstrumentation().targetContext
 
-    assertEquals("com.jeiel.daddygifttracker", context.packageName)
+    assertEquals("com.jeiel85.daddygifttracker", context.packageName)
   }
 }
